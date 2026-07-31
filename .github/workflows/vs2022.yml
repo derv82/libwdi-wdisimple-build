@@ -55,6 +55,24 @@ jobs:
     - name: Add MSBuild to PATH
       uses: microsoft/setup-msbuild@v2
 
+    - name: Install VC ARM64 build tools
+      shell: pwsh
+      run: |
+        $inst = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+        $vsPath = & "$inst\vswhere.exe" -latest -property installationPath
+        Write-Host "Modifying VS at: $vsPath"
+        $p = Start-Process -FilePath "$inst\vs_installer.exe" -Wait -PassThru -ArgumentList @(
+          "modify","--installPath",$vsPath,
+          "--add","Microsoft.VisualStudio.Component.VC.Tools.ARM64",
+          "--quiet","--norestart","--force","--nocache")
+        Get-Process -Name "vs_installer*","setup*" -ErrorAction SilentlyContinue |
+          Wait-Process -Timeout 900 -ErrorAction SilentlyContinue
+        Write-Host "vs_installer exit: $($p.ExitCode)"
+        $arm = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Directory |
+          Where-Object { Test-Path "$($_.FullName)\bin\Hostx64\arm64\cl.exe" }
+        if (-not $arm) { Write-Error "ARM64 cl.exe not found after install"; exit 1 }
+        Write-Host "ARM64 toolset present: $($arm.Name)"
+
     - name: Build
       shell: cmd
       run: |
