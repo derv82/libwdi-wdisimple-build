@@ -61,17 +61,19 @@ jobs:
         $inst = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
         $vsPath = & "$inst\vswhere.exe" -latest -property installationPath
         Write-Host "Modifying VS at: $vsPath"
+        # --wait is essential: without it vs_installer returns before the component is installed.
         $p = Start-Process -FilePath "$inst\vs_installer.exe" -Wait -PassThru -ArgumentList @(
           "modify","--installPath",$vsPath,
           "--add","Microsoft.VisualStudio.Component.VC.Tools.ARM64",
-          "--quiet","--norestart","--force","--nocache")
+          "--quiet","--norestart","--force","--nocache","--wait")
         Get-Process -Name "vs_installer*","setup*" -ErrorAction SilentlyContinue |
-          Wait-Process -Timeout 900 -ErrorAction SilentlyContinue
+          Wait-Process -Timeout 1800 -ErrorAction SilentlyContinue
         Write-Host "vs_installer exit: $($p.ExitCode)"
-        $arm = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Directory |
-          Where-Object { Test-Path "$($_.FullName)\bin\Hostx64\arm64\cl.exe" }
-        if (-not $arm) { Write-Error "ARM64 cl.exe not found after install"; exit 1 }
-        Write-Host "ARM64 toolset present: $($arm.Name)"
+        # Verify what MSB8020 actually needs: the MSBuild ARM64 platform dir for the VC toolset.
+        $plat = Get-ChildItem "$vsPath\MSBuild\Microsoft\VC" -Directory -ErrorAction SilentlyContinue |
+          ForEach-Object { Join-Path $_.FullName "Platforms\ARM64" } | Where-Object { Test-Path $_ }
+        if (-not $plat) { Write-Error "ARM64 MSBuild platform not installed"; exit 1 }
+        Write-Host "ARM64 MSBuild platform present:`n$($plat -join "`n")"
 
     - name: Build
       shell: cmd
