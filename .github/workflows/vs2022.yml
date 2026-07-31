@@ -63,6 +63,7 @@ jobs:
             msbuild ${{ env.SOLUTION_FILE_PATH }} /m /p:Configuration=%%B,Platform=%%P,BuildMacros=${{ env.BUILD_MACROS }}
           )
         )
+        msbuild ${{ env.SOLUTION_FILE_PATH }} /m /p:Configuration=Release,Platform=ARM64,BuildMacros=${{ env.BUILD_MACROS }}
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
