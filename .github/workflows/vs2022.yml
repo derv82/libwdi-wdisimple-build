@@ -29,7 +29,9 @@ env:
 
 jobs:
   VS2022-Build:
-    runs-on: windows-latest
+    # Pinned: windows-latest rolled to a preview "VS 18" (VC\v180) that lacks the v143 ARM64 target
+    # tools and won't accept the VC.Tools.ARM64 component. windows-2022 (VS2022/v170) ships them.
+    runs-on: windows-2022
 
     steps:
     - name: Checkout repository
